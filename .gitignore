@@ -1,0 +1,42 @@
+# Virtual environments
+.venv/
+venv/
+__pycache__/
+
+# Claude Code
+.claude/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# LMS app (local only)
+lms_app/
+
+# Books (external resources, large)
+Books/
+
+# Archives
+*.zip
+
+# IDE
+.idea/
+.vscode/
+
+# Recommendations (internal doc)
+РЕКОМЕНДАЦИИ_ПРЕПОДАВАТЕЛЮ.md
+
+# Database
+*.db
+
+# Video files (too large for GitHub)
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# Temp files
+*.tmp
+*.bak
+~$*
