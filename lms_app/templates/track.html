@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}{{ track.title }} — DS Math Pro{% endblock %}
+
+{% block breadcrumb %}
+<svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+<a href="/" class="text-gray-400 hover:text-gray-600 transition-colors">Профессии</a>
+<svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+<span class="text-gray-700 font-medium">{{ track.title }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8">
+
+    <!-- Evolution bar: all 6 tracks as horizontal pills -->
+    <div class="animate-fade-in-up">
+        <div class="flex items-center gap-1 overflow-x-auto pb-2 scrollbar-hide">
+            {% for t in tracks %}
+            <a href="/track/{{ t.id }}"
+               class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-200 flex-shrink-0
+                      {% if t.id == track.id %}
+                        text-white shadow-lg
+                      {% else %}
+                        bg-white text-gray-500 border border-gray-200 hover:border-gray-300 hover:text-gray-700
+                      {% endif %}"
+               {% if t.id == track.id %}style="background: {{ t.color }};"{% endif %}>
+                <span class="text-base">{{ t.icon }}</span>
+                <span class="hidden sm:inline">{{ t.title }}</span>
+                {% if t.progress.percent == 100 %}
+                <svg class="w-4 h-4 {% if t.id == track.id %}text-white/80{% else %}text-emerald-500{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+                {% endif %}
+            </a>
+            {% if not loop.last %}
+            <svg class="w-4 h-4 text-gray-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Track header -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 animate-fade-in-up" style="animation-delay: 0.05s; border-top: 4px solid {{ track.color }};">
+        <div class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6">
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0"
+                 style="background: {{ track.color }}15;">
+                {{ track.icon }}
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-3 mb-1">
+                    <span class="text-xs uppercase font-bold tracking-wider text-gray-400">Профессия {{ track.number }}</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">{{ track.title }}</h1>
+                <p class="text-lg text-gray-500 mt-1">{{ track.subtitle }}</p>
+                <p class="text-gray-500 mt-3 leading-relaxed">{{ track.description }}</p>
+
+                <!-- Stats pills -->
+                <div class="flex flex-wrap items-center gap-3 mt-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                        </svg>
+                        {{ track_progress.modules_completed }} из {{ track_progress.modules_total }} модулей
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        {{ track_progress.completed }} из {{ track_progress.total }} уроков
+                    </span>
+                </div>
+
+                <!-- Progress bar -->
+                <div class="mt-5 space-y-2">
+                    <div class="flex items-center justify-between text-sm">
+                        <span class="text-gray-400">Прогресс по треку</span>
+                        <span class="font-bold" style="color: {{ track.color }};">{{ track_progress.percent }}%</span>
+                    </div>
+                    <div class="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full progress-fill" style="width: {{ track_progress.percent }}%; background: {{ track.color }};"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Module Roadmap -->
+    <div class="animate-fade-in-up" style="animation-delay: 0.1s;">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">Программа обучения</h2>
+
+        <div class="relative">
+            <!-- Vertical line -->
+            <div class="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-200 hidden sm:block"></div>
+
+            <div class="space-y-4">
+                {% for module in track_modules %}
+                <div class="relative animate-fade-in-up" style="animation-delay: {{ 0.1 + loop.index0 * 0.05 }}s;">
+
+                    <!-- Timeline circle (desktop) -->
+                    <div class="absolute left-6 -translate-x-1/2 w-12 h-12 rounded-full flex items-center justify-center z-10 hidden sm:flex
+                                {% if module.mp.percent == 100 %}
+                                    bg-emerald-100 ring-4 ring-white
+                                {% elif module.mp.percent > 0 %}
+                                    bg-blue-100 ring-4 ring-white pulse-blue
+                                {% elif module.locked %}
+                                    bg-gray-100 ring-4 ring-white
+                                {% else %}
+                                    bg-white border-2 border-gray-200
+                                {% endif %}">
+                        {% if module.mp.percent == 100 %}
+                            <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        {% elif module.locked %}
+                            <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                            </svg>
+                        {% else %}
+                            <span class="text-xl">{{ module.icon }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Module card -->
+                    <div class="sm:ml-16 {% if module.locked %}opacity-60{% endif %}">
+                        <a href="{% if not module.locked %}/module/{{ module.id }}{% else %}#{% endif %}"
+                           class="block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover-lift transition-all duration-200
+                                  {% if module.mp.percent == 100 %}ring-2 ring-emerald-200{% endif %}"
+                           style="border-left: 4px solid {{ module.color|default('#3B82F6') }};">
+                            <div class="p-5 sm:p-6">
+                                <div class="flex items-start gap-4">
+                                    <!-- Mobile icon -->
+                                    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl flex-shrink-0 sm:hidden"
+                                         style="background: {{ module.color|default('#3B82F6') }}15;">
+                                        {{ module.icon }}
+                                    </div>
+
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-2 mb-1">
+                                            <span class="text-[10px] uppercase font-bold tracking-wider text-gray-400">Модуль {{ loop.index }}</span>
+                                            {% if module.locked %}
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-400 text-[10px] font-medium rounded-full">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                                                </svg>
+                                                Заблокирован
+                                            </span>
+                                            {% endif %}
+                                        </div>
+
+                                        <h3 class="text-lg font-bold text-gray-900">
+                                            <span class="hidden sm:inline mr-2">{{ module.icon }}</span>{{ module.title }}
+                                        </h3>
+                                        <p class="text-sm text-gray-500 mt-1 line-clamp-2">{{ module.description }}</p>
+
+                                        {% if module.focus %}
+                                        <div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium"
+                                             style="background: {{ track.color }}10; color: {{ track.color }};">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                            </svg>
+                                            {{ module.focus }}
+                                        </div>
+                                        {% endif %}
+
+                                        <!-- Progress -->
+                                        <div class="mt-4 space-y-1.5">
+                                            <div class="flex items-center justify-between text-xs">
+                                                <span class="text-gray-400">{{ module.mp.completed }} из {{ module.mp.total }} уроков</span>
+                                                <span class="font-bold" style="color: {{ module.color|default('#3B82F6') }};">{{ module.mp.percent }}%</span>
+                                            </div>
+                                            <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                                                <div class="h-full rounded-full progress-fill"
+                                                     style="width: {{ module.mp.percent }}%; background: {{ module.color|default('#3B82F6') }};"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Arrow -->
+                                    {% if not module.locked %}
+                                    <svg class="w-5 h-5 text-gray-300 flex-shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                                    </svg>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

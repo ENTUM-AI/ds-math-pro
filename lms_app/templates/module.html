@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+
+{% block title %}{{ module.title }} — DS Math Pro{% endblock %}
+
+{% block breadcrumb %}
+<svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+<a href="/" class="text-gray-400 hover:text-gray-600 transition-colors">Модули</a>
+<svg class="w-4 h-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+<span class="text-gray-700 font-medium">{{ module.title }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8"
+     x-data="{
+         expandedNotes: null,
+         ratings: {},
+         noteTexts: {},
+         toggleCompletion(lessonId, moduleId, currentStatus) {
+             const newStatus = currentStatus === 'completed' ? 'not_started' : 'completed';
+             fetch('/api/progress', {
+                 method: 'POST',
+                 headers: {'Content-Type': 'application/json'},
+                 body: JSON.stringify({
+                     lesson_id: lessonId,
+                     module_id: moduleId,
+                     status: newStatus,
+                     difficulty: this.ratings[lessonId] || 0,
+                     notes: this.noteTexts[lessonId] || ''
+                 })
+             }).then(() => location.reload());
+         },
+         saveDifficulty(lessonId, moduleId, rating) {
+             this.ratings[lessonId] = rating;
+             fetch('/api/progress', {
+                 method: 'POST',
+                 headers: {'Content-Type': 'application/json'},
+                 body: JSON.stringify({
+                     lesson_id: lessonId,
+                     module_id: moduleId,
+                     difficulty: rating,
+                     notes: this.noteTexts[lessonId] || ''
+                 })
+             });
+         },
+         saveNotes(lessonId, moduleId) {
+             fetch('/api/progress', {
+                 method: 'POST',
+                 headers: {'Content-Type': 'application/json'},
+                 body: JSON.stringify({
+                     lesson_id: lessonId,
+                     module_id: moduleId,
+                     notes: this.noteTexts[lessonId] || ''
+                 })
+             });
+         }
+     }">
+
+    <!-- Module Header -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 animate-fade-in-up"
+         style="border-top: 4px solid {{ module.color|default('#3B82F6') }};">
+        <div class="flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6">
+            <!-- Icon -->
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0"
+                 style="background: {{ module.color|default('#3B82F6') }}15;">
+                {{ module.icon }}
+            </div>
+
+            <div class="flex-1 min-w-0">
+                <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">{{ module.title }}</h1>
+                <p class="text-gray-500 mt-2 leading-relaxed">{{ module.description }}</p>
+
+                <!-- Meta info -->
+                <div class="flex flex-wrap items-center gap-3 mt-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        ~{{ module.estimated_weeks }} недель
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-gray-100 text-gray-600 text-xs font-medium rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                        {{ module.lessons|length }} уроков
+                    </span>
+                    {% if module.prerequisites %}
+                    {% for prereq in module.prerequisites %}
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-medium rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        {{ prereq }}
+                    </span>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+
+                <!-- Career track badges -->
+                {% set module_tracks = get_tracks_for_module(module.id) %}
+                {% if module_tracks %}
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                    <span class="text-[10px] text-gray-400 uppercase font-bold tracking-wider">Профессии:</span>
+                    {% for t in module_tracks %}
+                    <a href="/track/{{ t.id }}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors hover:opacity-80"
+                       style="background: {{ t.color }}15; color: {{ t.color }};">
+                        {{ t.icon }} {{ t.title }}
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Progress bar -->
+                <div class="mt-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm text-gray-500">{{ module_progress.completed }} из {{ module_progress.total }} уроков пройдено</span>
+                        <span class="text-sm font-bold" style="color: {{ module.color|default('#3B82F6') }};">{{ module_progress.percent }}%</span>
+                    </div>
+                    <div class="h-3 bg-gray-100 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full progress-fill"
+                             style="width: {{ module_progress.percent }}%; background: {{ module.color|default('#3B82F6') }};"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lesson Timeline -->
+    <div class="animate-fade-in-up" style="animation-delay: 0.15s;">
+        <h2 class="text-xl font-bold text-gray-900 mb-6">Содержание модуля</h2>
+
+        <div class="relative">
+            <!-- Vertical timeline line -->
+            <div class="absolute left-[23px] top-6 bottom-6 w-0.5 bg-gray-200 hidden sm:block"></div>
+
+            <div class="space-y-4">
+                {% for lesson in lessons %}
+                {% set is_completed = lesson.status == 'completed' %}
+                {% set is_current = lesson.is_current|default(false) %}
+                {% set is_in_progress = lesson.status == 'in_progress' %}
+
+                <div id="lesson-{{ lesson.id }}"
+                     class="relative flex gap-4 sm:gap-6 group">
+
+                    <!-- Status indicator (timeline node) -->
+                    <div class="flex-shrink-0 relative z-10 mt-5 hidden sm:flex">
+                        {% if is_completed %}
+                        <div class="w-[46px] h-[46px] rounded-full bg-emerald-100 border-[3px] border-emerald-400 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        {% elif is_current or is_in_progress %}
+                        <div class="w-[46px] h-[46px] rounded-full bg-blue-100 border-[3px] border-blue-400 flex items-center justify-center pulse-blue">
+                            <div class="w-3 h-3 rounded-full bg-blue-500"></div>
+                        </div>
+                        {% else %}
+                        <div class="w-[46px] h-[46px] rounded-full bg-gray-100 border-[3px] border-gray-300 flex items-center justify-center">
+                            <span class="text-gray-400 text-sm font-bold">{{ loop.index }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Lesson card -->
+                    <div class="flex-1 bg-white rounded-2xl shadow-sm border transition-all duration-200
+                                {% if is_completed %}
+                                  border-emerald-200 opacity-80 hover:opacity-100
+                                {% elif is_current or is_in_progress %}
+                                  border-blue-300 ring-2 ring-blue-100 shadow-blue-500/5
+                                {% else %}
+                                  border-gray-100 hover:border-gray-200
+                                {% endif %}
+                                hover:shadow-md">
+
+                        <div class="p-5">
+                            <!-- Top row: number, type badge, duration -->
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="flex items-center gap-2.5">
+                                    <!-- Mobile status indicator -->
+                                    <div class="sm:hidden flex-shrink-0">
+                                        {% if is_completed %}
+                                        <div class="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center">
+                                            <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </div>
+                                        {% elif is_current or is_in_progress %}
+                                        <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center pulse-blue">
+                                            <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                                        </div>
+                                        {% else %}
+                                        <div class="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center">
+                                            <span class="text-gray-400 text-xs font-bold">{{ loop.index }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <span class="text-xs text-gray-400 font-medium">Урок {{ loop.index }}</span>
+
+                                    <!-- Type badge -->
+                                    {% if lesson.type_en|default(lesson.type) == 'lecture' %}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700">Лекция</span>
+                                    {% elif lesson.type_en|default(lesson.type) == 'practice' %}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700">Практика</span>
+                                    {% elif lesson.type_en|default(lesson.type) == 'homework' %}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-orange-100 text-orange-700">ДЗ</span>
+                                    {% elif lesson.type_en|default(lesson.type) == 'project' %}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700">Проект</span>
+                                    {% else %}
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-gray-100 text-gray-600">{{ lesson.type }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <span class="text-xs text-gray-400 flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    ~{{ lesson.duration_min }} мин
+                                </span>
+                            </div>
+
+                            <!-- Title -->
+                            <h3 class="text-base font-bold text-gray-900 mb-1">{{ lesson.title }}</h3>
+
+                            <!-- Description -->
+                            {% if lesson.description %}
+                            <p class="text-sm text-gray-500 leading-relaxed mb-4">{{ lesson.description }}</p>
+                            {% endif %}
+
+                            <!-- Action buttons -->
+                            <div class="flex flex-wrap items-center gap-2 mt-3">
+                                <!-- Open in Colab -->
+                                {% if lesson.notebook_path %}
+                                <a href="#" onclick="openInColab('{{ lesson.notebook_path }}'); return false;"
+                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium rounded-lg transition-colors border border-amber-200">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
+                                    </svg>
+                                    Открыть в Colab
+                                </a>
+                                {% endif %}
+
+                                <!-- Toggle completion -->
+                                <button @click="toggleCompletion('{{ lesson.id }}', '{{ module.id }}', '{{ lesson.status }}')"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-colors border
+                                               {% if is_completed %}
+                                                 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200
+                                               {% else %}
+                                                 bg-gray-50 hover:bg-gray-100 text-gray-600 border-gray-200
+                                               {% endif %}">
+                                    {% if is_completed %}
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Пройдено
+                                    {% else %}
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                    </svg>
+                                    Отметить как пройденное
+                                    {% endif %}
+                                </button>
+
+                                <!-- Notes toggle -->
+                                <button @click="expandedNotes = expandedNotes === '{{ lesson.id }}' ? null : '{{ lesson.id }}'"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs font-medium rounded-lg transition-colors border border-gray-200">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                    Заметки
+                                </button>
+                            </div>
+
+                            <!-- Difficulty rating -->
+                            <div class="flex items-center gap-2 mt-3">
+                                <span class="text-xs text-gray-400">Сложность:</span>
+                                <div class="flex items-center gap-0.5">
+                                    {% for i in range(1, 6) %}
+                                    <button @click="saveDifficulty('{{ lesson.id }}', '{{ module.id }}', {{ i }})"
+                                            class="focus:outline-none transition-colors">
+                                        <svg class="w-4 h-4"
+                                             :class="(ratings['{{ lesson.id }}'] || {{ lesson.difficulty|default(0) }}) >= {{ i }} ? 'text-amber-400' : 'text-gray-200 hover:text-amber-200'"
+                                             fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                                        </svg>
+                                    </button>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- Expandable notes -->
+                            <div x-show="expandedNotes === '{{ lesson.id }}'"
+                                 x-cloak
+                                 x-transition:enter="transition ease-out duration-200"
+                                 x-transition:enter-start="opacity-0 -translate-y-2"
+                                 x-transition:enter-end="opacity-100 translate-y-0"
+                                 x-transition:leave="transition ease-in duration-150"
+                                 x-transition:leave-start="opacity-100 translate-y-0"
+                                 x-transition:leave-end="opacity-0 -translate-y-2"
+                                 class="mt-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                                <label class="text-xs font-medium text-gray-500 mb-2 block">Мои заметки</label>
+                                <textarea x-model="noteTexts['{{ lesson.id }}']"
+                                          @blur="saveNotes('{{ lesson.id }}', '{{ module.id }}')"
+                                          placeholder="Запишите важные моменты урока..."
+                                          class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 resize-none bg-white"
+                                          rows="3">{{ lesson.notes|default('') }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Materials Section -->
+    {% if module.materials %}
+    <div class="mt-8 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="p-6 border-b border-gray-100">
+            <h2 class="text-xl font-bold text-gray-800 flex items-center gap-2">
+                <span class="text-2xl">📚</span> Материалы модуля
+                <span class="text-sm font-normal text-gray-500">({{ module.materials|length }})</span>
+            </h2>
+            <p class="text-sm text-gray-500 mt-1">Книги, презентации и справочные материалы</p>
+        </div>
+        <div class="p-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for mat in module.materials %}
+                <a href="/material/{{ mat.file }}" target="_blank"
+                   class="flex items-center gap-4 p-4 rounded-xl border border-gray-200 hover:border-blue-300 hover:bg-blue-50/50 transition-all group">
+                    {% if mat.type == 'pdf' %}
+                    <div class="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM8.5 13h1c.55 0 1 .45 1 1v.5c0 .55-.45 1-1 1h-.5v1H8v-3.5h.5zm3 0h1c.83 0 1.5.67 1.5 1.5v.5c0 .83-.67 1.5-1.5 1.5h-1V13zm3.5 0h2v.7h-1.2v.8h1v.7h-1v1.3H15V13z"/>
+                        </svg>
+                    </div>
+                    {% elif mat.type == 'pptx' %}
+                    <div class="w-12 h-12 rounded-xl bg-orange-100 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-6 h-6 text-orange-600" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 7v6h2v-2h1.5A1.5 1.5 0 0 0 12 11.5v-1A1.5 1.5 0 0 0 10.5 9H7zm2 1.5h1.5v1H9v-1z"/>
+                        </svg>
+                    </div>
+                    {% endif %}
+                    <div class="flex-1 min-w-0">
+                        <h4 class="text-sm font-semibold text-gray-800 group-hover:text-blue-700 truncate">{{ mat.title }}</h4>
+                        <p class="text-xs text-gray-500 mt-0.5 uppercase">{{ mat.type }}</p>
+                    </div>
+                    <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    function openInColab(notebookPath) {
+        const githubRepo = '{{ github_repo|default("ENTUM-AI/ds-math-pro") }}';
+        const colabUrl = 'https://colab.research.google.com/github/' + githubRepo + '/blob/main/' + encodeURI(notebookPath);
+        window.open(colabUrl, '_blank');
+    }
+
+    // Initialize note texts from server data
+    document.addEventListener('alpine:init', () => {
+        Alpine.store('notes', {});
+    });
+</script>
+{% endblock %}

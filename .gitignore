@@ -11,8 +11,10 @@ __pycache__/
 .AppleDouble
 .LSOverride
 
-# LMS app (local only)
-lms_app/
+# LMS app — exclude only runtime files
+lms_app/.venv/
+lms_app/progress.db
+lms_app/__pycache__/
 
 # Books (external resources, large)
 Books/
